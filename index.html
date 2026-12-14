@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ням-Ням — Полуночное кафе</title>
+<style>
+:root{--ink:#f7f0ff;--pink:#ff8fc7;--violet:#9b83ff;--panel:rgba(20,15,37,.88)}
+*{box-sizing:border-box}body{margin:0;background:#100d1c;color:var(--ink);font:16px/1.5 system-ui,Segoe UI,sans-serif;overflow:hidden}
+#game{height:100dvh;position:relative;display:flex;flex-direction:column;background:#181226}
+#bg{position:absolute;inset:0;background:center/cover no-repeat;filter:brightness(.65);transition:background-image .4s}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,16,.08),rgba(8,6,16,.1) 40%,rgba(8,6,16,.65))}
+header{z-index:2;display:flex;justify-content:space-between;align-items:center;padding:12px 18px;text-shadow:0 2px 8px #000}
+.logo{font-weight:900;letter-spacing:.08em;color:#ffd2eb}.tools{display:flex;gap:8px}
+button{border:1px solid #ffffff35;background:#29213f;color:white;border-radius:12px;padding:10px 14px;cursor:pointer;font:inherit;transition:.15s}
+button:hover{background:#49365f;border-color:#ffadd7;transform:translateY(-1px)}
+#stage{z-index:1;flex:1;position:relative;display:flex;align-items:flex-end;justify-content:center;min-height:0}
+#sprite{height:min(78vh,760px);max-width:70vw;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 24px #0009);display:none}
+#dialogue{z-index:3;margin:0 auto 18px;width:min(960px,calc(100% - 28px));background:var(--panel);border:1px solid #ffffff38;border-radius:20px;padding:18px 22px 16px;box-shadow:0 12px 50px #0008;backdrop-filter:blur(12px)}
+#speaker{color:#ffb5d9;font-weight:800;font-size:1.08rem;margin-bottom:5px}
+#text{min-height:58px;font-size:1.06rem}
+#choices{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#next{float:right;margin-top:10px;background:linear-gradient(120deg,#a17aff,#e879b8);border:0;font-weight:800}
+#menu{position:absolute;z-index:10;inset:0;display:grid;place-items:center;background:linear-gradient(130deg,#171128dd,#24112add),url('assets/city_night.jpg') center/cover}
+.menu-card{width:min(650px,calc(100% - 30px));padding:34px;border:1px solid #ffffff35;border-radius:24px;background:#171226eF;box-shadow:0 20px 70px #0009;text-align:center}
+h1{font-size:clamp(2rem,6vw,4rem);line-height:1.05;margin:0 0 10px;color:#ffc1e1}
+.subtitle{color:#d8c8ed;margin:0 0 24px}.menu-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.primary{background:linear-gradient(120deg,#a17aff,#e879b8);border:0;font-weight:800;padding:12px 22px}
+#gallery{position:absolute;z-index:9;inset:0;background:#100d1cf5;overflow:auto;padding:24px;display:none}
+.gallery-head{display:flex;justify-content:space-between;align-items:center;max-width:1100px;margin:0 auto 18px}
+.cards{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.person{background:#241c37;border:1px solid #ffffff22;border-radius:16px;overflow:hidden;text-align:center}
+.person img{width:100%;height:210px;object-fit:contain;object-position:bottom;background:linear-gradient(#332544,#171226)}
+.person strong{display:block;padding:8px}
+#toast{position:absolute;z-index:20;bottom:15px;left:50%;transform:translateX(-50%);background:#302343;padding:8px 14px;border-radius:10px;display:none}
+@media(max-width:600px){header{padding:8px}.tools button{padding:7px 9px;font-size:13px}#sprite{max-width:95vw;height:66vh}#dialogue{padding:14px;margin-bottom:8px}#text{font-size:.98rem}.menu-card{padding:24px}}
+</style></head>
+<body><main id="game">
+<div id="bg"></div><div id="shade"></div>
+<header><div class="logo">✦ NYAM-NYAM</div><div class="tools"><button id="save">Сохранить</button><button id="galleryBtn">Персонажи</button></div></header>
+<section id="stage"><img id="sprite" alt="Персонаж"></section>
+<section id="dialogue"><div id="speaker"></div><div id="text"></div><div id="choices"></div><button id="next">Далее　›</button></section>
+<div id="menu"><div class="menu-card"><h1>Ням-Ням</h1><p class="subtitle">Полуночное кафе<br>История о случайных встречах, дружбе и маленьких открытиях.</p><div class="menu-actions"><button class="primary" id="start">Начать игру</button><button id="continue">Продолжить</button><button id="openGallery">Галерея персонажей</button></div><p style="font-size:12px;color:#a99bbd;margin-top:24px">Браузерная визуальная новелла · Автосохранение отключено — сохраняйся кнопкой</p></div></div>
+<div id="gallery"><div class="gallery-head"><h2>Галерея персонажей</h2><button id="closeGallery">Закрыть ✕</button></div><div class="cards" id="cards"></div></div><div id="toast"></div>
+</main>
+<script>
+const A='assets/';
+const people=[
+['Мия','Mia','Хозяйка кафе, которая всегда замечает, когда кому-то нужен горячий чай.'],
+['Юна','Yuna','Любит фотографировать город и собирать истории прохожих.'],
+['Рин','Rin','Спокойная и наблюдательная студентка художественной школы.'],
+['Аки','Aki','Энергичная любительница музыки и ночных прогулок.'],
+['Сора','Sora','Мечтатель, который рисует карты несуществующих мест.'],
+['Ника','Nika','Остроумная собеседница и поклонница настольных игр.'],
+['Лео','Leo','Увлекается астрономией и знает названия созвездий.'],
+['Кай','Kai','Немногословный музыкант, часто заглядывает после репетиций.'],
+['Рэн','Ren','Улыбчивый курьер, который знает все переулки города.'],
+['Ноа','Noah','Начинающий писатель, ищет идеи для своего первого рассказа.'],
+['Тома','Toma','Добродушный повар-стажёр, экспериментирует с десертами.'],
+['Эли','Eli','Любит книги, старые открытки и тихие места.']
+];
+const scenes=[
+{bg:'city_night.jpg',who:'Рассказчик',char:null,face:'neutral',say:'Город давно уснул, но на одной из тихих улиц всё ещё горела вывеска маленького кафе «Ням-Ням». Ты задержался у двери, не зная, стоит ли заходить.',choices:[['Зайти внутрь',1],['Сначала осмотреть улицу',2]]},
+{bg:'cafe.jpg',who:'Мия',char:'Mia',face:'happy',say:'Добро пожаловать! У нас уже почти закрытие, но для горячего какао время найдётся всегда.',choices:[['Заказать какао',3],['Спросить, почему кафе ещё открыто',4]]},
+{bg:'city_night.jpg',who:'Рассказчик',char:null,face:'neutral',say:'На противоположной стороне улицы кто-то пытался поймать в объектив отражение неоновой вывески в луже. Ночная улица казалась декорацией к чужой истории.',choices:[['Поздороваться с фотографом',5],['Всё-таки войти в кафе',1]]},
+{bg:'cafe.jpg',who:'Мия',char:'Mia',face:'happy',say:'Отличный выбор. Кстати, сегодня у нас собралась необычная компания. Если хочешь, познакомлю тебя с ребятами.',choices:[['С удовольствием!',6],['Лучше пока просто посижу',7]]},
+{bg:'cafe.jpg',who:'Мия',char:'Mia',face:'surprised',say:'Иногда люди приходят сюда не за едой, а чтобы немного перевести дух. Мне нравится думать, что кафе может быть таким местом.',choices:[['Это здорово',6],['У каждого места своя история',7]]},
+{bg:'park.jpg',who:'Юна',char:'Yuna',face:'happy',say:'Ой, привет! Я Юна. Ловлю отражения фонарей — они похожи на маленькие звёзды. Ты тоже любишь фотографировать?',choices:[['Да, люблю замечать детали',8],['Я больше люблю смотреть',9]]},
+{bg:'cafe.jpg',who:'Аки',char:'Aki',face:'happy',say:'Наконец-то новое лицо! Я Аки. Мы тут спорим, какая песня лучше подходит для ночного города. Поможешь выбрать?',choices:[['Что-нибудь спокойное',10],['Что-нибудь энергичное',11]]},
+{bg:'library.jpg',who:'Эли',char:'Eli',face:'neutral',say:'Тогда присаживайся. Иногда лучший вечер — тот, в котором можно просто читать и слушать дождь за окном.',choices:[['Расскажи о своей книге',12],['Давай познакомимся со всеми',6]]},
+{bg:'park.jpg',who:'Юна',char:'Yuna',face:'happy',say:'Тогда смотри внимательнее. Иногда самое интересное находится не в центре кадра, а где-то на его краю.',choices:[['Сделать совместный снимок',13],['Пойти обратно в кафе',6]]},
+{bg:'school.jpg',who:'Рин',char:'Rin',face:'happy',say:'Я Рин. После занятий люблю приходить сюда и рисовать. Здесь хороший свет, особенно ближе к вечеру.',choices:[['Показать свои рисунки?',14],['Спросить про её любимые места',15]]},
+{bg:'festival.jpg',who:'Кай',char:'Kai',face:'happy',say:'Я бы выбрал мелодию без слов. Ночная музыка должна оставлять место для собственных мыслей.',choices:[['Согласиться',16],['Предложить другой вариант',17]]},
+{bg:'festival.jpg',who:'Аки',char:'Aki',face:'happy',say:'Вот это настрой! Тогда после кафе можно заглянуть на фестивальную площадку. Там сегодня выступают местные группы.',choices:[['Отличная идея',16],['Сначала попробую десерт',18]]},
+{bg:'library.jpg',who:'Ноа',char:'Noah',face:'surprised',say:'Я пишу рассказ о месте, где незнакомцы случайно становятся частью одной истории. Кажется, сегодня у меня появился новый сюжет.',choices:[['О чём будет рассказ?',19],['Пожелать удачи',20]]},
+{bg:'park.jpg',who:'Юна',char:'Yuna',face:'happy',say:'Получилось здорово! Знаешь, фотографии хороши тем, что сохраняют не только картинку, но и настроение момента.',choices:[['Вернуться к остальным',6],['Прогуляться ещё немного',21]]},
+{bg:'school.jpg',who:'Рин',char:'Rin',face:'happy',say:'Конечно! Я рисую город таким, каким вижу его во сне: чуть ярче, чуть тише и с огромным количеством окон.',choices:[['Попросить показать альбом',22],['Рассказать о своём увлечении',23]]},
+{bg:'park.jpg',who:'Рин',char:'Rin',face:'neutral',say:'Мне нравится старый парк за библиотекой. Там можно спокойно подумать и услышать, как меняется ветер.',choices:[['Как-нибудь схожу туда',6],['Предложить пойти вместе компанией',24]]},
+{bg:'festival.jpg',who:'Кай',char:'Kai',face:'happy',say:'Договорились. Я сыграю одну из своих новых мелодий, если ребята не станут слишком громко спорить о десертах.',choices:[['Позвать всех на фестиваль',25],['Остаться в кафе',18]]},
+{bg:'cafe.jpg',who:'Тома',char:'Toma',face:'happy',say:'Тогда попробуй мой новый пирог! Я назвал его «Лунный персик». Пока не уверен, что название подходит, но вкус вроде получился.',choices:[['Попробовать пирог',26],['Помочь придумать название',27]]},
+{bg:'library.jpg',who:'Ноа',char:'Noah',face:'happy',say:'О том, как один обычный вечер может неожиданно изменить взгляд на привычные вещи. Никакой магии — только люди и их истории.',choices:[['Звучит интересно',28],['Предложить записать сегодняшний вечер',28]]},
+{bg:'cafe.jpg',who:'Мия',char:'Mia',face:'happy',say:'Знаешь, мне кажется, сегодня кафе стало чуточку уютнее. Наверное, потому что здесь собрались такие разные люди.',choices:[['Поблагодарить всех',29],['Предложить встречаться чаще',29]]},
+{bg:'cafe.jpg',who:'Рассказчик',char:null,face:'neutral',say:'Вечер постепенно подходил к концу. За окном зажигались редкие окна, а внутри кафе звучали голоса новых знакомых.',choices:[['Продолжить вечер',6],['Перейти к финалу',30]]},
+{bg:'park.jpg',who:'Рассказчик',char:null,face:'neutral',say:'Вы вышли в парк. Ветер шевелил листву, фонари отражались в мокрой дорожке, а разговоры текли легко и без спешки.',choices:[['Послушать истории друзей',28],['Вернуться в кафе',6]]},
+{bg:'school.jpg',who:'Рин',char:'Rin',face:'happy',say:'Вот, смотри. Я стараюсь запоминать не здания, а то, как люди чувствуют себя рядом с ними.',choices:[['Похвалить рисунки',28],['Спросить, где она учится',28]]},
+{bg:'park.jpg',who:'Рин',char:'Rin',face:'happy',say:'А у тебя есть занятие, которое помогает замечать мир по-новому? Мне кажется, такие вещи важно беречь.',choices:[['Рассказать о своём хобби',28],['Спросить о её планах',28]]},
+{bg:'park.jpg',who:'Рин',char:'Rin',face:'happy',say:'Давай! Позовём остальных, пусть каждый покажет своё любимое место в городе.',choices:[['Собрать компанию',28],['Вернуться к кафе',6]]},
+{bg:'festival.jpg',who:'Рассказчик',char:null,face:'neutral',say:'На площадке заиграла музыка. Кто-то подпевал, кто-то снимал выступление, а кто-то просто смотрел на огни гирлянд.',choices:[['Остаться до конца выступления',28],['Пойти за десертом',18]]},
+{bg:'cafe.jpg',who:'Тома',char:'Toma',face:'happy',say:'Ну как? Если честно, я волновался. Но готовить для друзей совсем не страшно — даже если рецепт ещё не идеален.',choices:[['Очень вкусно!',28],['Дать дружеский совет',28]]},
+{bg:'cafe.jpg',who:'Тома',char:'Toma',face:'surprised',say:'«Персиковая луна»! Вот это название. Запишу, пока не забыл. Спасибо!',choices:[['Вернуться к компании',28],['Попросить ещё кусочек',28]]},
+{bg:'cafe.jpg',who:'Мия',char:'Mia',face:'happy',say:'Тогда пусть это будет наша маленькая традиция. Иногда достаточно одного сообщения, чтобы снова собраться вместе.',choices:[['Согласиться',29],['Предложить следующую тему вечера',29]]},
+{bg:'cafe.jpg',who:'Рассказчик',char:null,face:'neutral',say:'Ты поблагодарил каждого за этот вечер. Удивительно, как много может произойти за несколько часов, если просто открыть дверь.',choices:[['Завершить историю',30],['Начать вечер заново',0]]},
+{bg:'city_night.jpg',who:'Рассказчик',char:null,face:'neutral',say:'Когда ты вышел на улицу, вывеска кафе всё ещё светилась. Теперь это место было не просто точкой на карте, а началом новой истории.\n\nКОНЕЦ ПЕРВОЙ ГЛАВЫ',choices:[['Сыграть ещё раз',0],['Открыть галерею персонажей',31]]}
+];
+let index=0, typing=false, timer=null;
+const $=id=>document.getElementById(id);
+function showScene(i){index=Math.max(0,Math.min(i,scenes.length-1));const s=scenes[index];$('bg').style.backgroundImage=`url("${A+s.bg}")`;if(s.char){$('sprite').src=`${A+s.char}_${s.face}.png`;$('sprite').style.display='block'}else{$('sprite').style.display='none'}$('speaker').textContent=s.who;$('choices').innerHTML='';$('next').style.display='none';typeText(s.say)}
+function typeText(t){clearInterval(timer);typing=true;$('text').textContent='';let n=0;timer=setInterval(()=>{n++;$('text').textContent=t.slice(0,n);if(n>=t.length){clearInterval(timer);typing=false;renderChoices()}},18)}
+function renderChoices(){const s=scenes[index];$('choices').innerHTML='';s.choices.forEach(([label,to])=>{let b=document.createElement('button');b.textContent=label;b.onclick=()=>showScene(to);$('choices').appendChild(b)});$('next').style.display='inline-block';$('next').textContent=index===scenes.length-1?'Сначала':'Далее　›'}
+$('next').onclick=()=>{if(typing){clearInterval(timer);$('text').textContent=scenes[index].say;typing=false;renderChoices()}else if(index===scenes.length-1)showScene(0);else showScene(Math.min(index+1,scenes.length-1))};
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',1800)}
+$('start').onclick=()=>{$('menu').style.display='none';showScene(0)};
+$('continue').onclick=()=>{let v=localStorage.getItem('nyam-save');if(v){$('menu').style.display='none';showScene(+v);toast('Сохранение загружено')}else toast('Сохранения пока нет')};
+$('save').onclick=()=>{localStorage.setItem('nyam-save',index);toast('Игра сохранена в этом браузере')};
+function gallery(){ $('cards').innerHTML='';people.forEach(([name,id,desc])=>{let d=document.createElement('div');d.className='person';d.innerHTML=`<img src="${A+id}_neutral.png" alt=""><strong>${name}</strong><div style="font-size:12px;color:#cbbbdc;padding:0 10px 12px">${desc}</div>`;$('cards').appendChild(d)});$('gallery').style.display='block'}
+$('galleryBtn').onclick=gallery;$('openGallery').onclick=gallery;$('closeGallery').onclick=()=>$('gallery').style.display='none';
+</script></body></html>
